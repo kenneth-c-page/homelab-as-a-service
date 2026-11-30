@@ -1,6 +1,12 @@
 # Josh: metrics and log dashboards
 #Still working on it don't deploy yet
 # Part 1: Metrics (Prometheus + Grafana)
+
+# Before applying, create the Grafana login once (never commit passwords):
+#   kubectl -n 344-group-project create secret generic grafana-admin \
+#     --from-literal=admin-user=admin \
+#     --from-literal=admin-password="$(openssl rand -hex 16)"
+
 apiVersion: helm.cattle.io/v1
 kind: HelmChart
 metadata:
@@ -36,6 +42,12 @@ spec:
       prometheusSpec:
         retention: 3d
         retentionSize: 7GB
+        resources:
+          requests:
+            cpu: 200m
+            memory: 512Mi
+          limits:
+            memory: 1536Mi
         storageSpec:
           volumeClaimTemplate:
             spec:
