@@ -1,2 +1,12 @@
-pbpaste > k3s/deployments/josh.yml
-grep -c "kind: HelmChart" k3s/deployments/josh.yml
+# Josh: metrics and log dashboards
+# Part 1: metrics (Prometheus + Grafana)
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: monitoring
+  namespace: kube-system
+spec:
+  repo: https://prometheus-community.github.io/helm-charts
+  chart: kube-prometheus-stack
+  version: 94.2.2
+  targetNamespace: 344-group-project
