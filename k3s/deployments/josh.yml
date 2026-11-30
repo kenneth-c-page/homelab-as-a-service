@@ -12,6 +12,26 @@ spec:
   version: 94.2.2
   targetNamespace: 344-group-project
   valuesContent: |-
+
+    kubeControllerManager:
+      enabled: false
+    kubeScheduler:
+      enabled: false
+    kubeProxy:
+      enabled: false
+    kubeEtcd:
+      enabled: false
+    defaultRules:
+      rules:
+        etcd: false
+        kubeProxy: false
+        kubeSchedulerAlerting: false
+        kubeSchedulerRecording: false
+        kubeControllerManager: false
+    
+    alertmanager:
+      enabled: false
+  
     prometheus:
       prometheusSpec:
         retention: 3d
@@ -25,6 +45,7 @@ spec:
               resources:
                 requests:
                   storage: 10Gi
+                  
     grafana:
       admin:
         existingSecret: grafana-admin
@@ -36,4 +57,20 @@ spec:
         enabled: true
         storageClassName: longhorn
         size: 2Gi
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          memory: 512Mi
+      ingress:
+        enabled: true
+        annotations:
+          cert-manager.io/cluster-issuer: cm-ca
+        hosts:
+          - grafana.home.arpa
+        tls:
+          - secretName: grafana-tls-secret
+            hosts:
+              - grafana.home.arpa
 
