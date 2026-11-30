@@ -156,7 +156,9 @@ spec:
     sidecar:
       rules:
         enabled: false
---- # Log collector: Alloy reads pod logs through the Kubernetes API and sends them to Loki
+        
+--- 
+
 apiVersion: helm.cattle.io/v1
 kind: HelmChart
 metadata:
