@@ -1,9 +1,144 @@
----
-apiVersion: 
-kind: 
+--- # Obsidian storage Persistent Volume
+apiVersion: v1
+kind: PersistentVolume
 metadata:
-  name: 
-  namespace: 344-group-project # USE THIS NAMESPACE FOR ALL APPS, SERVICES, ETC
-  labels:
-    app: 
+  name: obsidian-data-pv
 spec:
+  capacity:
+    storage: 10Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  mountOptions:
+    - nfsvers=4.1
+  nfs:
+    server: 192.168.1.158  
+    path: /srv/nfs/asus_nfs_2tb/obsidian  
+
+--- # PVC 4 Obsidian
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: obsidian-data-pvc
+  namespace: 344-group-project
+spec:
+  accessModes:
+    - ReadWriteMany
+  volumeMode: Filesystem
+  volumeName: obsidian-data-pv
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: ""
+
+--- # Obsidian Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: obsidian
+  namespace: 344-group-project
+  labels:
+    app: obsidian
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: obsidian
+  template:
+    metadata:
+      labels:
+        app: obsidian
+    spec:
+      containers:
+        - name: obsidian
+          image: lscr.io/linuxserver/obsidian:1.12.7 
+          ports:
+            - containerPort: 3000
+              name: http
+          env:
+            - name: PUID
+              value: "1000"            
+            - name: PGID
+              value: "1000"
+          envFrom:
+            - secretRef:
+                name: obsidian-auth
+          resources:
+            requests:
+              memory: "1Gi"
+              cpu: "500m"
+            limits:
+              memory: "3Gi"
+              cpu: "2000m"
+          volumeMounts:
+            - name: nfs-data
+              mountPath: /config
+            - name: shm
+              mountPath: /dev/shm
+          startupProbe:
+            tcpSocket:
+              port: 3000
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            tcpSocket:
+              port: 3000
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: 3000
+            periodSeconds: 10
+            failureThreshold: 3
+      volumes:
+        - name: nfs-data
+          persistentVolumeClaim:
+            claimName: obsidian-data-pvc
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Gi
+
+--- # Internal Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: obsidian
+  namespace: 344-group-project
+spec:
+  type: ClusterIP
+  selector:
+    app: obsidian
+  ports:
+    - port: 3000
+      targetPort: 3000
+      protocol: TCP
+      name: http
+
+--- # TLS Ingress
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: obsidian-tls-ingress
+  namespace: 344-group-project
+  annotations:
+    cert-manager.io/cluster-issuer: cm-ca
+spec:
+  tls:
+    - hosts:
+        - obsidian.home.arpa
+      secretName: obsidian-tls-secret
+  rules:
+    - host: obsidian.home.arpa
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: obsidian
+                port:
+                  number: 3000

@@ -1,0 +1,120 @@
+--- # Navidrome data Persistent Volume
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: navidrome-data-pv
+spec:
+  capacity:
+    storage: 5Gi
+  accessModes:
+    - ReadWriteMany
+  nfs:
+    server: 192.168.1.158
+    path: /srv/nfs/asus_nfs_2tb/navidrome
+
+--- # Music library Persistent Volume
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: navidrome-music-pv
+spec:
+  capacity:
+    storage: 30Gi
+  accessModes:
+    - ReadOnlyMany
+  nfs:
+    server: 192.168.1.158
+    path: /srv/nfs/asus_nfs_2tb/music
+
+--- # PVC 4 Navidrome data
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: navidrome-data-pvc
+  namespace: 344-group-project
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: ""
+
+--- # PVC 4 Navidrome music
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: navidrome-music-pvc
+  namespace: 344-group-project
+spec:
+  accessModes:
+    - ReadOnlyMany
+  resources:
+    requests:
+      storage: 30Gi
+  storageClassName: ""
+
+--- # Navidrome Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: navidrome
+  namespace: 344-group-project
+spec:
+  selector:
+    matchLabels:
+      app: navidrome
+  template:
+    metadata:
+      labels:
+        app: navidrome
+    spec:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+      containers:
+        - name: navidrome
+          image: deluan/navidrome:0.60.3
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: music
+              mountPath: /music
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: navidrome-data-pvc
+        - name: music
+          persistentVolumeClaim:
+            claimName: navidrome-music-pvc
+
+--- # Internal Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: navidrome
+  namespace: 344-group-project
+spec:
+  selector:
+    app: navidrome
+  ports:
+    - port: 4533
+
+--- # Ingress
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: navidrome-ingress
+  namespace: 344-group-project
+spec:
+  rules:
+    - host: navidrome.home.arpa
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: navidrome
+                port:
+                  number: 4533
