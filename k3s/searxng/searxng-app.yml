@@ -9,7 +9,7 @@ metadata:
 spec:
   progressDeadlineSeconds: 600
   revisionHistoryLimit: 10
-  replicas: 1
+  replicas: 3
   strategy:
     rollingUpdate:
       maxSurge: 25%
@@ -111,8 +111,7 @@ spec:
       terminationGracePeriodSeconds: 30
       volumes:
       - name: sx-data
-        persistentVolumeClaim:
-          claimName: sx-data-longhorn-pvc
+        emptyDir: {}
       - name: sx-cache
         emptyDir: {}
       - name: tmp
