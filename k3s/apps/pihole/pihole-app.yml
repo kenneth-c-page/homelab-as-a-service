@@ -1,0 +1,119 @@
+# Pi-hole DNS and web UI. Apply after pihole-data.yml and unbound.yml.
+# Needs PIHOLE_PASSWORD from the homelab-secrets Secret.
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pihole
+  namespace: 344-group-project
+  labels:
+    app: pihole
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: pihole
+  template:
+    metadata:
+      labels:
+        app: pihole
+    spec:
+      initContainers:
+        - name: wait-for-unbound
+          image: docker.io/library/busybox:1.37
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - >-
+              until nc -z -w 2 unbound 53; do echo "waiting for unbound"; sleep 2; done
+      containers:
+        - name: pihole
+          image: docker.io/pihole/pihole:2026.10.1
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: TZ
+              value: America/Denver
+            - name: FTLCONF_webserver_api_password
+              valueFrom:
+                secretKeyRef:
+                  name: homelab-secrets
+                  key: PIHOLE_PASSWORD
+            - name: FTLCONF_dns_listeningMode
+              value: ALL
+            # Use the fully-qualified Service name so this works regardless
+            # of the pod's DNS search path.
+            - name: FTLCONF_dns_upstreams
+              value: unbound.344-group-project.svc.cluster.local
+          ports:
+            - name: dns-udp
+              containerPort: 53
+              protocol: UDP
+            - name: dns-tcp
+              containerPort: 53
+              protocol: TCP
+            - name: http
+              containerPort: 80
+              protocol: TCP
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 6
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            failureThreshold: 3
+          volumeMounts:
+            - name: pihole-etc
+              mountPath: /etc/pihole
+      volumes:
+        - name: pihole-etc
+          persistentVolumeClaim:
+            claimName: pihole-etc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pihole-web
+  namespace: 344-group-project
+  labels:
+    app: pihole
+spec:
+  type: LoadBalancer
+  selector:
+    app: pihole
+  ports:
+    - name: http
+      port: 6789
+      targetPort: http
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pihole-dns
+  namespace: 344-group-project
+  labels:
+    app: pihole
+spec:
+  # If the nodes already run a resolver on port 53 (commonly systemd-resolved
+  # on 127.0.0.53:53), k3s cannot bind this LoadBalancer port. See
+  # legacy/lucas/lucas-ingress.md for the NodePort alternative.
+  type: LoadBalancer
+  selector:
+    app: pihole
+  ports:
+    - name: dns-udp
+      port: 53
+      targetPort: dns-udp
+      protocol: UDP
+    - name: dns-tcp
+      port: 53
+      targetPort: dns-tcp
+      protocol: TCP

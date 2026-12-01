@@ -1,4 +1,7 @@
 k3s/k3s_config
 **/vw-bak
 k3s/secrets.local.yml
-k3s/lucas/secrets.local.yml
+k3s/backbone/homelab-secrets.local.yml
+# Local Docker Compose leftovers: .env secrets and Pi-hole runtime data (DBs, TLS private key)
+legacy/lucas/services/*/.env
+legacy/lucas/services/pihole/etc-pihole/

@@ -1,0 +1,71 @@
+# Website: the Astro site in k3s/apps/website/site/, served by nginx.
+#
+# The image is built from k3s/apps/website/site/Dockerfile and pushed to GHCR by
+# .github/workflows/website-image.yml on every push to main that changes the
+# site. See k3s/apps/website/site/k3s-image.md. No storage or secrets needed.
+#
+# Reach it at http://<any node IP>:9876
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: website
+  namespace: 344-group-project
+  labels:
+    app: website
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: website
+  template:
+    metadata:
+      labels:
+        app: website
+    spec:
+      containers:
+        - name: website
+          # Published by .github/workflows/website-image.yml. See
+          # k3s/apps/website/site/k3s-image.md.
+          image: ghcr.io/kenneth-c-page/homelab-website:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: website
+  namespace: 344-group-project
+  labels:
+    app: website
+spec:
+  type: LoadBalancer
+  selector:
+    app: website
+  ports:
+    - name: http
+      port: 9876
+      targetPort: http
+      protocol: TCP

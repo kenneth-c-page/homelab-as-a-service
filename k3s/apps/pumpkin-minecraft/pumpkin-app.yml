@@ -1,0 +1,125 @@
+---
+# Pumpkin mc server
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pumpkin-app
+  namespace: 344-group-project
+  labels:
+    app: pumpkin-app
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: pumpkin-app
+  template:
+    metadata:
+      labels:
+        app: pumpkin-app
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - worker-1
+                      - worker-2
+                      - worker-3
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - worker-2
+
+      securityContext:
+        fsGroup: 2613
+
+      containers:
+        - name: pumpkin
+          image: ghcr.io/pumpkin-mc/pumpkin:0.2.2
+          imagePullPolicy: IfNotPresent
+
+          stdin: true
+          tty: true
+
+          ports:
+            - containerPort: 25565
+              name: minecraft
+              protocol: TCP
+
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "500m"
+            limits:
+              memory: "2Gi"
+              cpu: "2000m"
+
+          volumeMounts:
+            - name: pumpkin-data
+              mountPath: /pumpkin
+
+          startupProbe:
+            tcpSocket:
+              port: minecraft
+            periodSeconds: 10
+            failureThreshold: 60
+
+          readinessProbe:
+            tcpSocket:
+              port: minecraft
+            periodSeconds: 10
+            failureThreshold: 3
+
+          livenessProbe:
+            tcpSocket:
+              port: minecraft
+            periodSeconds: 20
+            failureThreshold: 5
+
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 2613
+            runAsGroup: 2613
+            privileged: false
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
+
+      volumes:
+        - name: pumpkin-data
+          persistentVolumeClaim:
+            claimName: pumpkin-data-longhorn-pvc
+
+---
+# mc network service
+apiVersion: v1
+kind: Service
+metadata:
+  name: pumpkin-service
+  namespace: 344-group-project
+spec:
+  type: NodePort
+  selector:
+    app: pumpkin-app
+  ports:
+    - name: minecraft
+      port: 25565
+      targetPort: 25565
+      nodePort: 30565
+      protocol: TCP

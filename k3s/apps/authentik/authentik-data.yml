@@ -1,0 +1,46 @@
+# Authentik storage. Apply before authentik-db.yml and authentik-app.yml.
+#
+# Apply order for Authentik:
+#   1. k3s/backbone/namespace.yml
+#   2. homelab-secrets Secret (see k3s/backbone/homelab-secrets.md)
+#   3. k3s/apps/authentik/authentik-data.yml   (this file)
+#   4. k3s/apps/authentik/authentik-db.yml
+#   5. k3s/apps/authentik/authentik-app.yml
+#
+# Reach the UI at http://<any node IP>:9000. First-time admin setup:
+#   http://<node IP>:9000/if/flow/initial-setup/
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: authentik-postgres-data
+  namespace: 344-group-project
+  labels:
+    app: authentik-postgresql
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: authentik-data
+  namespace: 344-group-project
+  labels:
+    app: authentik
+spec:
+  # The server and worker now run in separate pods. Longhorn's RWX mode lets
+  # both mount the same /data volume.
+  #
+  # accessModes is immutable: if this PVC already exists as ReadWriteOnce,
+  # delete and recreate it before applying this manifest. See
+  # legacy/lucas/lucas-deploy.md.
+  accessModes:
+    - ReadWriteMany
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 5Gi

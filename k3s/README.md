@@ -7,11 +7,16 @@ kubectl --kubeconfig ./k3s/k3s_config -n cert-manager get secret root-secret \
 > For later documentation/IaC, to use longhorn, in each vm, add harddisk from lvm, format as ext4 and mount at a dedicated path, add mount to etc/fstab using uuid
 > Will need this when using ansible on proxmox nodes or via terraform
 
-## Lucas's services
+## Authentik, Pi-hole and website
 
-- [Deployment guide](lucas/lucas-deploy.md)
-- [Secrets](lucas/lucas-secrets.md)
-- [Ingress](lucas/lucas-ingress.md)
+Each has its own directory; apply the files in the order shown in the first file's header.
+
+- [authentik/](apps/authentik/): `authentik-data.yml` → `authentik-db.yml` → `authentik-app.yml`. UI on port 9000 of any node.
+- [pihole/](apps/pihole/): `pihole-data.yml` → `unbound.yml` → `pihole-app.yml`. Admin UI on port 6789 of any node.
+- [website/](apps/website/): `website-app.yml`, with the Astro source in [website/site/](apps/website/site/). Port 9876 of any node. The image is built by `.github/workflows/website-image.yml`; see [k3s-image.md](apps/website/site/k3s-image.md).
+- Authentik and Pi-hole share the `homelab-secrets` Secret; create it first. See [backbone/homelab-secrets.md](backbone/homelab-secrets.md).
+
+The old combined manifest's migration and Traefik-ingress notes are kept in [legacy/lucas/](../legacy/lucas/).
 
 344 Project
 

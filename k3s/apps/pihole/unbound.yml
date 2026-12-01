@@ -1,0 +1,64 @@
+# Unbound recursive DNS resolver, used only as Pi-hole's upstream.
+# Apply before pihole-app.yml; the Pi-hole pod waits for it in an init container.
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: unbound
+  namespace: 344-group-project
+  labels:
+    app: unbound
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: unbound
+  template:
+    metadata:
+      labels:
+        app: unbound
+    spec:
+      containers:
+        - name: unbound
+          image: docker.io/klutchell/unbound:1.24.2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: dns-udp
+              containerPort: 53
+              protocol: UDP
+            - name: dns-tcp
+              containerPort: 53
+              protocol: TCP
+          readinessProbe:
+            tcpSocket:
+              port: dns-tcp
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: dns-tcp
+            initialDelaySeconds: 30
+            periodSeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: unbound
+  namespace: 344-group-project
+  labels:
+    app: unbound
+spec:
+  # Pi-hole uses this Service name as its DNS upstream, so keep it "unbound"
+  # unless you also change FTLCONF_dns_upstreams.
+  type: ClusterIP
+  selector:
+    app: unbound
+  ports:
+    - name: dns-udp
+      port: 53
+      targetPort: dns-udp
+      protocol: UDP
+    - name: dns-tcp
+      port: 53
+      targetPort: dns-tcp
+      protocol: TCP

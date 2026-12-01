@@ -41,7 +41,7 @@ The existing `init-longhorn.yml` installs Longhorn and its host prerequisites, b
 - [ ] Add the `vw-storage` Longhorn node tag to each worker and the `vw-data` disk tag to each registered disk. Do not tag the master for this placement.
 - [ ] Verify all three disks are schedulable and have enough capacity for one full replica each before creating the Vaultwarden claim.
 
-The Vaultwarden-specific StorageClass, data migration, workload switch, and old NFS PVC/PV cleanup are tracked in [`k3s/deployments/kenneth/sequence.md`](../k3s/deployments/kenneth/sequence.md). Keep the old claim and PV until the Longhorn copy is verified and Vaultwarden is confirmed working; deleting storage may permanently delete its data depending on the reclaim policy.
+The Vaultwarden-specific StorageClass, data migration, workload switch, and old NFS PVC/PV cleanup are tracked in [`legacy/sequence.md`](../legacy/sequence.md). Keep the old claim and PV until the Longhorn copy is verified and Vaultwarden is confirmed working; deleting storage may permanently delete its data depending on the reclaim policy.
 
 ## NFS app folders (manual setup)
 
@@ -51,10 +51,10 @@ Current layout:
 
 | Folder | Used by | Owner |
 |---|---|---|
-| `immich/` | Immich uploads ([`k3s/immich/immich.yml`](../k3s/immich/immich.yml)) | root |
-| `jellyfin/config/`, `jellyfin/media/` | Jellyfin data and media libraries ([`k3s/jellyfin/jellyfin.yml`](../k3s/jellyfin/jellyfin.yml)) | root |
-| `obsidian/` | Obsidian ([`k3s/deployments/eddie.yml`](../k3s/deployments/eddie.yml)) | 1000:1000 |
-| `navidrome/` | Navidrome data ([`k3s/deployments/Navidrome/navidrome.yml`](../k3s/deployments/Navidrome/navidrome.yml)) | 1000:1000 |
+| `immich/` | Immich uploads ([`k3s/apps/immich/immich.yml`](../k3s/apps/immich/immich.yml)) | root |
+| `jellyfin/config/`, `jellyfin/media/` | Jellyfin data and media libraries ([`k3s/apps/jellyfin/jellyfin.yml`](../k3s/apps/jellyfin/jellyfin.yml)) | root |
+| `obsidian/` | Obsidian ([`k3s/apps/obsidian/obsidian.yml`](../k3s/apps/obsidian/obsidian.yml)) | 1000:1000 |
+| `navidrome/` | Navidrome data ([`k3s/apps/navidrome/navidrome.yml`](../k3s/apps/navidrome/navidrome.yml)) | 1000:1000 |
 | `music/` | Navidrome music library (read-only in the pod) | 1000:1000 |
 
 Checklist for adding a new app on the share:

@@ -8,4 +8,4 @@ Terraform currently configures the Proxmox provider but does not provision the a
 - [ ] Add the disks to the worker VMs through Terraform and keep their configuration separate from the OS disks.
 - [ ] Document/apply the handoff to Ansible, which will format and mount each disk inside the guest by filesystem UUID, then register and tag it in Longhorn. Terraform attachment alone does not format or mount a guest filesystem.
 
-See [`ansible/README.md`](../ansible/README.md) for worker disk preparation and Longhorn node/disk registration and tags. See [`k3s/deployments/kenneth/sequence.md`](../k3s/deployments/kenneth/sequence.md) for the Vaultwarden PVC creation, data migration, workload switch, and old NFS PVC/PV cleanup steps.
+See [`ansible/README.md`](../ansible/README.md) for worker disk preparation and Longhorn node/disk registration and tags. See [`legacy/sequence.md`](../legacy/sequence.md) for the Vaultwarden PVC creation, data migration, workload switch, and old NFS PVC/PV cleanup steps.

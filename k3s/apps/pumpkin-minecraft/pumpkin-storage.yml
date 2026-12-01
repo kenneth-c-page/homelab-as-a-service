@@ -1,0 +1,33 @@
+
+---
+# Longhorn StorageClass
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: pumpkin-longhorn
+provisioner: driver.longhorn.io
+allowVolumeExpansion: true
+reclaimPolicy: Retain
+volumeBindingMode: Immediate
+parameters:
+  numberOfReplicas: "3"
+  fsType: "ext4"
+  diskSelector: "pumpkin-data"
+  nodeSelector: "pumpkin-storage"
+  replicaSoftAntiAffinity: "disabled"
+
+---
+# Persistent storage  mc
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pumpkin-data-longhorn-pvc
+  namespace: 344-group-project
+spec:
+  accessModes:
+    - ReadWriteOncePod
+  volumeMode: Filesystem
+  storageClassName: pumpkin-longhorn
+  resources:
+    requests:
+      storage: 10Gi

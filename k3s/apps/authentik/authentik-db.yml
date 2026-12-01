@@ -1,0 +1,97 @@
+# Authentik's PostgreSQL database. Apply after authentik-data.yml and before
+# authentik-app.yml. Needs PG_PASS from the homelab-secrets Secret.
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: authentik-postgresql
+  namespace: 344-group-project
+  labels:
+    app: authentik-postgresql
+spec:
+  replicas: 1
+  # The default k3s local-path storage class is ReadWriteOnce. Recreate
+  # avoids a rolling update getting stuck waiting for the old pod to release
+  # the volume.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: authentik-postgresql
+  template:
+    metadata:
+      labels:
+        app: authentik-postgresql
+    spec:
+      # The postgres:16-alpine image runs as UID/GID 70. fsGroup lets it
+      # write to the k3s local-path volume.
+      securityContext:
+        fsGroup: 70
+      containers:
+        - name: postgresql
+          image: docker.io/library/postgres:16-alpine
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: POSTGRES_DB
+              value: authentik
+            - name: POSTGRES_USER
+              value: authentik
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: homelab-secrets
+                  key: PG_PASS
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          ports:
+            - name: postgres
+              containerPort: 5432
+              protocol: TCP
+          readinessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -d
+                - authentik
+                - -U
+                - authentik
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          livenessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -d
+                - authentik
+                - -U
+                - authentik
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 6
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: postgres-data
+          persistentVolumeClaim:
+            claimName: authentik-postgres-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: authentik-postgresql
+  namespace: 344-group-project
+  labels:
+    app: authentik-postgresql
+spec:
+  type: ClusterIP
+  selector:
+    app: authentik-postgresql
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+      protocol: TCP

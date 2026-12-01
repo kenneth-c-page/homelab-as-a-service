@@ -1,0 +1,24 @@
+# Pi-hole storage. Apply before unbound.yml and pihole-app.yml.
+#
+# Apply order for Pi-hole:
+#   1. k3s/backbone/namespace.yml
+#   2. homelab-secrets Secret (see k3s/backbone/homelab-secrets.md)
+#   3. k3s/apps/pihole/pihole-data.yml   (this file)
+#   4. k3s/apps/pihole/unbound.yml
+#   5. k3s/apps/pihole/pihole-app.yml
+#
+# Admin UI: http://<any node IP>:6789/admin
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pihole-etc
+  namespace: 344-group-project
+  labels:
+    app: pihole
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
