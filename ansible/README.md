@@ -42,3 +42,40 @@ The existing `init-longhorn.yml` installs Longhorn and its host prerequisites, b
 - [ ] Verify all three disks are schedulable and have enough capacity for one full replica each before creating the Vaultwarden claim.
 
 The Vaultwarden-specific StorageClass, data migration, workload switch, and old NFS PVC/PV cleanup are tracked in [`k3s/deployments/kenneth/sequence.md`](../k3s/deployments/kenneth/sequence.md). Keep the old claim and PV until the Longhorn copy is verified and Vaultwarden is confirmed working; deleting storage may permanently delete its data depending on the reclaim policy.
+
+## NFS app folders (manual setup)
+
+Apps on the 2 TB NFS share use hand-written PVs that point at their own subfolder of `/srv/nfs/asus_nfs_2tb`. **Kubernetes does not create these folders.** If a PV's `nfs.path` doesn't exist, the pod gets stuck in `ContainerCreating` with a `mount.nfs: ... No such file or directory` error. Create the folder before applying the manifest.
+
+Current layout:
+
+| Folder | Used by | Owner |
+|---|---|---|
+| `immich/` | Immich uploads ([`k3s/immich/immich.yml`](../k3s/immich/immich.yml)) | root |
+| `jellyfin/config/`, `jellyfin/media/` | Jellyfin data and media libraries ([`k3s/jellyfin/jellyfin.yml`](../k3s/jellyfin/jellyfin.yml)) | root |
+| `obsidian/` | Obsidian ([`k3s/deployments/eddie.yml`](../k3s/deployments/eddie.yml)) | 1000:1000 |
+| `navidrome/` | Navidrome data ([`k3s/deployments/Navidrome/navidrome.yml`](../k3s/deployments/Navidrome/navidrome.yml)) | 1000:1000 |
+| `music/` | Navidrome music library (read-only in the pod) | 1000:1000 |
+
+Checklist for adding a new app on the share:
+
+- [ ] Pick a folder name for the app. Never point a PV at the share root: every app would see every other app's files. That is how Jellyfin ended up scanning its own data directory and Immich's uploads, which caused a crash loop.
+- [ ] Create the folder, owned by the UID/GID the container runs as (`PUID`/`PGID` or `securityContext.runAsUser`). Either SSH to the storage VM (192.168.1.158):
+  ```sh
+  sudo mkdir -p /srv/nfs/asus_nfs_2tb/<app>
+  sudo chown 1000:1000 /srv/nfs/asus_nfs_2tb/<app>
+  ```
+  or run a one-off pod from your machine:
+  ```sh
+  kubectl --kubeconfig k3s/k3s_config -n 344-group-project run nfs-mkdir --rm -i --restart=Never --image=busybox:1.36.1 \
+    --overrides='{"spec":{"volumes":[{"name":"share","nfs":{"server":"192.168.1.158","path":"/srv/nfs/asus_nfs_2tb"}}],"containers":[{"name":"nfs-mkdir","image":"busybox:1.36.1","command":["sh","-c","mkdir -p /share/<app> && chown 1000:1000 /share/<app> && ls -lan /share"],"volumeMounts":[{"name":"share","mountPath":"/share"}]}]}}'
+  ```
+- [ ] In the PV, set `nfs.path` to the folder, plus `persistentVolumeReclaimPolicy: Retain`, `storageClassName: ""` and `mountOptions: [nfsvers=4.1]`.
+- [ ] In the PVC, set `storageClassName: ""` and `volumeName: <the PV's name>`. Without `volumeName`, the claim can bind to any free static PV that happens to fit.
+- [ ] Create any Secrets the Deployment references (`envFrom`/`secretKeyRef`) before applying. Otherwise the pod fails with `CreateContainerConfigError`. Don't commit real secret values.
+- [ ] Apply the manifest, then check `kubectl get pvc` shows `Bound` and the pod becomes `Ready`. Large images (Obsidian is about 1.3 GB) can take several minutes to pull the first time.
+- [ ] Add the folder to the table above.
+
+To move or rename an app's folder later: scale the app to 0, `mv` the folder on the share (a rename, so no data is copied), delete and recreate the PVC and PV with the new `nfs.path` (a PV's path can't be edited in place; `Retain` keeps the files), then scale back up.
+
+> **Future: switch to `csi-driver-nfs`.** Installing [csi-driver-nfs](https://github.com/kubernetes-csi/csi-driver-nfs) (one Helm chart) with a StorageClass pointing at `192.168.1.158:/srv/nfs/asus_nfs_2tb` would replace most of this checklist. Apps would just request a PVC with that StorageClass, and the driver creates a separate folder per claim automatically, the same way Longhorn already works. Set `reclaimPolicy: Retain` on the StorageClass; the driver's default `Delete` really does delete the folder when its PVC is removed. Existing apps can keep their static PVs until they're migrated.

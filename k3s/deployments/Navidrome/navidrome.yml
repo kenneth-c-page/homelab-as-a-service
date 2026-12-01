@@ -8,6 +8,10 @@ spec:
     storage: 5Gi
   accessModes:
     - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  mountOptions:
+    - nfsvers=4.1
   nfs:
     server: 192.168.1.158
     path: /srv/nfs/asus_nfs_2tb/navidrome
@@ -22,6 +26,10 @@ spec:
     storage: 30Gi
   accessModes:
     - ReadOnlyMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  mountOptions:
+    - nfsvers=4.1
   nfs:
     server: 192.168.1.158
     path: /srv/nfs/asus_nfs_2tb/music
@@ -35,6 +43,7 @@ metadata:
 spec:
   accessModes:
     - ReadWriteMany
+  volumeName: navidrome-data-pv
   resources:
     requests:
       storage: 5Gi
@@ -49,6 +58,7 @@ metadata:
 spec:
   accessModes:
     - ReadOnlyMany
+  volumeName: navidrome-music-pv
   resources:
     requests:
       storage: 30Gi

@@ -24,7 +24,7 @@ spec:
     - nfsvers=4.1
   nfs:
     server: 192.168.1.158
-    path: /srv/nfs/asus_nfs_2tb
+    path: /srv/nfs/asus_nfs_2tb/immich
 --- # Pesistent Volume Claim for Immich
 apiVersion: v1
 kind: PersistentVolumeClaim

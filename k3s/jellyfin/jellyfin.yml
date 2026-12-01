@@ -15,7 +15,7 @@ spec:
     - nfsvers=4.1
   nfs:
     server: 192.168.1.158
-    path: /srv/nfs/asus_nfs_2tb
+    path: /srv/nfs/asus_nfs_2tb/jellyfin   # config/ = Jellyfin data dir, media/ = libraries
 --- # PVC 4 Jellyfin
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -53,15 +53,22 @@ spec:
     spec:
       containers:
         - name: jellyfin
-          image: jellyfin/jellyfin:latest
+          image: jellyfin/jellyfin:12.4.20261026-211555   # pinned; :latest was re-pulled on every restart
           ports:
             - containerPort: 8096
               name: http
             - containerPort: 8920
               name: https
           volumeMounts:
+            # Keep config and media separate. Never add /config as a library path
+            # (that caused the stack-overflow crash loop in Nov 2026).
             - name: nfs-data
               mountPath: /config
+              subPath: config
+            - name: nfs-data
+              mountPath: /media      # libraries live under here, e.g. /media/movies
+              subPath: media
+              readOnly: true
           resources:
             requests:
               memory: "512Mi"
@@ -75,12 +82,14 @@ spec:
               port: 8096
             initialDelaySeconds: 30
             periodSeconds: 10
+            timeoutSeconds: 5
           readinessProbe:
             httpGet:
               path: /health
               port: 8096
             initialDelaySeconds: 15
             periodSeconds: 5
+            timeoutSeconds: 5
       volumes:
         - name: nfs-data
           persistentVolumeClaim:
