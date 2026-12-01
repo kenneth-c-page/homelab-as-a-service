@@ -13,7 +13,7 @@ Each has its own directory; apply the files in the order shown in the first file
 
 - [authentik/](apps/authentik/): `authentik-data.yml` → `authentik-db.yml` → `authentik-app.yml`. UI on port 9000 of any node.
 - [pihole/](apps/pihole/): `pihole-data.yml` → `unbound.yml` → `pihole-app.yml`. Admin UI on port 6789 of any node.
-- [website/](apps/website/): `website-app.yml`, with the Astro source in [website/site/](apps/website/site/). Port 9876 of any node. The image is built by `.github/workflows/website-image.yml`; see [k3s-image.md](apps/website/site/k3s-image.md).
+- [website/](apps/website/): `website-app.yml`, with the Astro source in [website/](../website/) at the repo root. Port 9876 of any node. The image is built by `.github/workflows/website-image.yml`; see [website/k3s-image.md](../website/k3s-image.md).
 - Authentik and Pi-hole share the `homelab-secrets` Secret; create it first. See [backbone/homelab-secrets.md](backbone/homelab-secrets.md).
 
 The old combined manifest's migration and Traefik-ingress notes are kept in [legacy/lucas/](../legacy/lucas/).

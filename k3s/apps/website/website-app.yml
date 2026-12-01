@@ -1,8 +1,8 @@
-# Website: the Astro site in k3s/apps/website/site/, served by nginx.
+# Website: the Astro site in website/, served by nginx.
 #
-# The image is built from k3s/apps/website/site/Dockerfile and pushed to GHCR by
+# The image is built from website/Dockerfile and pushed to GHCR by
 # .github/workflows/website-image.yml on every push to main that changes the
-# site. See k3s/apps/website/site/k3s-image.md. No storage or secrets needed.
+# site. See website/k3s-image.md. No storage or secrets needed.
 #
 # Reach it at http://<any node IP>:9876
 ---
@@ -26,7 +26,7 @@ spec:
       containers:
         - name: website
           # Published by .github/workflows/website-image.yml. See
-          # k3s/apps/website/site/k3s-image.md.
+          # website/k3s-image.md.
           image: ghcr.io/kenneth-c-page/homelab-website:latest
           imagePullPolicy: Always
           ports:

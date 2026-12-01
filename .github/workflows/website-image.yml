@@ -5,7 +5,7 @@ on:
     branches:
       - main
     paths:
-      - "k3s/apps/website/site/**"
+      - "website/**"
       - ".github/workflows/website-image.yml"
   workflow_dispatch:
 
@@ -37,8 +37,8 @@ jobs:
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
-          context: k3s/apps/website/site
-          file: k3s/apps/website/site/Dockerfile
+          context: website
+          file: website/Dockerfile
           push: true
           tags: |
             ghcr.io/kenneth-c-page/homelab-website:latest
