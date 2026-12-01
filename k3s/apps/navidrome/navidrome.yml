@@ -71,6 +71,7 @@ metadata:
   name: navidrome
   namespace: 344-group-project
 spec:
+  replicas: 1
   selector:
     matchLabels:
       app: navidrome
